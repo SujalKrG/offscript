@@ -179,6 +179,8 @@ describe("hook install", () => {
     const c = hookCommand("C:\\Users\\Su jal\\drift-reviewer\\packages\\cli\\src\\main.ts");
     expect(c).toBe('bun "C:/Users/Su jal/drift-reviewer/packages/cli/src/main.ts" review --hook');
     expect(hookCommand('/a/b"c$d')).toBe('bun "/a/b\\"c\\$d" review --hook');
+    expect(hookCommand("/$bunfs/root/main.ts", "/usr/bin/bun")).toBe('bun "/\\$bunfs/root/main.ts" review --hook');
+
     const file = join(emptyDir("win"), "settings.json");
     writeFileSync(
       file,
@@ -186,6 +188,11 @@ describe("hook install", () => {
     );
     expect(installHook(file, c).action).toBe("updated"); // an old backslash entry is recognised and rewritten, not duplicated
     expect(JSON.parse(readFileSync(file, "utf8")).hooks.SessionEnd.length).toBe(1);
+  });
+
+  test("a compiled binary hooks itself, not a virtual path", () => {
+    expect(hookCommand("/$bunfs/root/main.ts", "C:\\Tools\\offscript.exe")).toBe('"C:/Tools/offscript.exe" review --hook');
+    expect(hookCommand("/$bunfs/root/main.ts", "/opt/offscript")).toBe('"/opt/offscript" review --hook');
   });
 
   test("a settings file with a UTF-8 BOM (PowerShell Out-File) is merged, not refused", () => {

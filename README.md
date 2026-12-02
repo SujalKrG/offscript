@@ -23,7 +23,7 @@
 <br>
 
 > [!IMPORTANT]
-> offscript is **v0.1 in progress**. It runs today: `offscript review` reads a Claude Code session and tells you, with evidence, whether each request was done, whether the agent changed only what you asked, and whether its claims hold up. Agent Trace export and the Drift Bench are not built yet. See the [roadmap](#roadmap).
+> offscript is **v0.1 in progress**. It runs today: `offscript review` reads a Claude Code session and tells you, with evidence, whether each request was done, whether the agent changed only what you asked, and whether its claims hold up. `offscript export` writes Agent Trace records, and the Drift Bench runs synthetic and adversarial sets (not yet real labelled sessions, so no accuracy claim). See the [roadmap](#roadmap).
 
 ---
 
@@ -76,8 +76,10 @@ offscript  e34d1222  2026-10-14 11:15  44 requests, 19 edits, 98% traced
 | **Standing rules** | Rules from `CLAUDE.md` / `AGENTS.md` beyond the "don't touch" case | no | planned |
 | **Codex reader** | Review Codex sessions | no | planned |
 | **Fix-prompt** | A ready-to-paste correction for your agent | no | planned |
-| **SARIF output, Agent Trace export** | Findings for code scanning and for trace tools | no | planned |
-| **Drift Bench** | A labelled benchmark with published numbers | no | planned |
+| **Agent Trace export** | One record per commit, rebuilt from the transcript | no | built |
+| **SARIF output** | Findings for code scanning | no | planned |
+| **Drift Bench, synthetic and adversarial** | Seeded cases with known ground truth, precision and recall with intervals, trivial baselines | no | built |
+| **Drift Bench, real labelled sessions** | Redacted, human-labelled sessions with published numbers | no | planned |
 | **GitHub Action, single binaries** | Run in CI without Bun | no | planned |
 
 The model is used for one thing only: splitting your prompts into requests. Everything else in the "built" rows is computed from the transcript and git. Because verdicts, scope and claims start from that request list, a poor split gives poor verdicts; the report shows the list so you can see it.
@@ -302,7 +304,8 @@ Today offscript reads Claude Code sessions only. Reading recorders' formats (Ent
   - [x] 3. Claim check and silent gaps
   - [x] 4. `offscript` CLI: `review`, `list`, `hook install`, `--no-llm`, `--json`, hook, cache
   - [x] 5. Agent Trace export (`offscript export`, rebuilt from the transcript, not captured live)
-  - [ ] 6. Drift Bench (labelled benchmark with published numbers)
+  - [x] 6a. Drift Bench harness: synthetic and adversarial sets (`bun run bench`), numbers are not an accuracy claim
+  - [ ] 6b. Drift Bench real labelled sessions, with a blind held-out batch and published numbers
 - [ ] **Later:** Codex reader, standing-rule checks beyond "don't touch", fix-prompt, SARIF output
 - [ ] **Later:** GitHub Action, single binaries, Claude Code plugin marketplace
 - [ ] **Later:** adapters for Entire and Git AI; local model presets; recording file reads to check coverage claims
