@@ -17,6 +17,7 @@ import type { Session } from "../../core/src/types.ts";
 import pkg from "../package.json" with { type: "json" };
 import { HOOK_MODEL_TIMEOUT_MS, HOOK_STDIN_TIMEOUT_MS, hookCommand, hookMessage, hookOutput, installHook, parseHookInput, settingsPath } from "./hook.ts";
 import { SCHEMA_VERSION, toJson } from "./json.ts";
+import { postPrComment, type Run, renderPrComment, spawnRun } from "./prcomment.ts";
 import { detectTerm, renderTerminal } from "./render.ts";
 import { summarize } from "./summary.ts";
 
@@ -35,6 +36,8 @@ export interface Io {
   /** Test seams: how long a hook waits for stdin, and for one model call. */
   stdinTimeoutMs?: number;
   modelTimeoutMs?: number;
+  /** Test seam: how `gh` is run when posting a PR comment. */
+  run?: Run;
 }
 
 export function realIo(): Io {
@@ -59,6 +62,8 @@ Usage
     --full            print every request, claim and flag, not just problems
     --json            machine output (schemaVersion 1)
     --md <file>       write the markdown report here (default: .offscript/reports/<date>-<id>.md)
+    --pr-comment <f>  also write the review as a pull request comment (markdown) to <f>, or to stdout with "-"
+    --post            post that comment on this branch's open PR with gh (updates its earlier comment); the text quotes your prompts
     --hook            read Claude Code hook JSON from stdin, review that session, print one line
     --fail-on <lvl>   exit 1 when: never (default) | problems | any (for CI)
   offscript list                         sessions for this repo: id, date, prompts, edits
@@ -80,6 +85,8 @@ const OPTIONS = {
   full: { type: "boolean" },
   json: { type: "boolean" },
   md: { type: "string" },
+  "pr-comment": { type: "string" },
+  post: { type: "boolean" },
   hook: { type: "boolean" },
   "fail-on": { type: "string" },
   out: { type: "string" },
@@ -154,6 +161,8 @@ const shown = (path: string, cwd: string) => {
 async function review(values: Values, prefix: string | undefined, io: Io): Promise<number> {
   const hook = values.hook === true;
   const level = failOn(values);
+  // A hook runs unattended at the end of every session: it never publishes anything.
+  if (hook && (values.post || values["pr-comment"] !== undefined)) throw new UsageError("--post and --pr-comment cannot be used with --hook");
   // Pick the repo before anything slow: a hook says where it ran.
   let hookInput: ReturnType<typeof parseHookInput> | null = null;
   if (hook) {
@@ -251,7 +260,30 @@ async function review(values: Values, prefix: string | undefined, io: Io): Promi
 
     const summary = summarize(result);
     clear();
+    const prTarget = values["pr-comment"];
+    const prBody = prTarget !== undefined || values.post ? renderPrComment(result, summary, { version: pkg.version }) : null;
+    if (prBody !== null && prTarget && prTarget !== "-") {
+      try {
+        const f = resolve(io.cwd, prTarget);
+        mkdirSync(dirname(f), { recursive: true });
+        writeFileSync(f, `${prBody}\n`, "utf8");
+        io.err(`offscript: PR comment written to ${shown(f, io.cwd)}\n`);
+      } catch (e) {
+        io.err(`offscript: could not write the PR comment: ${(e as Error).message}\n`);
+        return EXIT.failed;
+      }
+    }
+    if (prBody !== null && values.post) {
+      try {
+        const posted = postPrComment(prBody, ctx.root, io.run ?? spawnRun);
+        io.err(`offscript: PR comment ${posted.action}: ${posted.url}\n`);
+      } catch (e) {
+        io.err(`offscript: could not post the PR comment: ${(e as Error).message}\n`);
+        return EXIT.failed;
+      }
+    }
     if (hook) say(hookMessage(session.id, summary, reportPath));
+    else if (prBody !== null && prTarget === "-") io.out(`${prBody}\n`);
     else if (values.json) io.out(`${JSON.stringify(toJson(result, reportPath, summary), null, 2)}\n`);
     else
       io.out(

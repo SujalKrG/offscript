@@ -531,6 +531,20 @@ describe("scope (what was asked for vs drift)", () => {
     expect(fileFlags(p, extractFacts([]), scope).get("api/src/payments/webhook.ts")).toContain("against-instruction");
   });
 
+  test("pasted terminal or test output is not an instruction, but a real one next to it still is", () => {
+    const p = prov([fp("api/src/payments/webhook.ts", { inAgentText: true })]);
+    const pasted = [
+      "PS C:\\repo> bun test",
+      "api/test/suite.test.ts:",
+      "✓ payments > should not change the payments total [2.11ms]",
+      "(pass) payments > must not modify the payment webhook [1.2ms]",
+      "(fail) payments > never remove the payment retry [0.4ms]",
+    ].join("\n");
+    const at = (text: string) => classifyScope({ provenance: p, prompts: [{ index: 1, text }] }).get("api/src/payments/webhook.ts")!.againstInstruction;
+    expect(at(pasted)).toBeNull();
+    expect(at(`${pasted}\nthese fail. Fix them, but leave payments alone.`)).not.toBeNull();
+  });
+
   test("questions with 'not' are not prohibitions; real ones are", () => {
     const p = prov([fp("api/src/payments/page.ts", { inAgentText: true })]);
     for (const text of ["why is the payment page not changing?", "the payment page is not working, fix it"]) {
