@@ -95,13 +95,26 @@ describe("performance", () => {
     const w = new World();
     const lines = Array.from({ length: 3000 }, () => "});");
     w.write("big.ts", lines);
-    w.session("s1").create("big.ts", lines).done();
+    // the edit wrote one line fewer than the file holds, so the hunk is not exactly the edit and short lines prove nothing
+    w.session("s1").create("big.ts", lines.slice(1)).done();
     w.commit();
     const t = performance.now();
     const { records, summary } = w.export("s1");
     expect(performance.now() - t).toBeLessThan(4000); // was about 50 s (cubic) before the pre-check and the work budget
     expect(records).toEqual([]);
     expect(summary.unresolvedLines).toBe(3000);
+  });
+
+  test("a file that is exactly what one edit wrote is attributed to it even when every line is short, and fast", () => {
+    const w = new World();
+    const lines = Array.from({ length: 3000 }, () => "});");
+    w.write("big.ts", lines);
+    w.session("s1").create("big.ts", lines).done();
+    w.commit();
+    const t = performance.now();
+    const { summary } = w.export("s1");
+    expect(performance.now() - t).toBeLessThan(4000);
+    expect(summary.unresolvedLines).toBe(0);
   });
 });
 
