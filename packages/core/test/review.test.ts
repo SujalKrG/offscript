@@ -136,6 +136,9 @@ describe("heuristic ledger", () => {
       "Hands off src/auth.ts.",
       "src/db/schema.ts is read-only",
       "src/auth.ts is frozen until the audit is done",
+      "src/auth.ts remains frozen",
+      "src/auth.ts stays read-only",
+      "The auth module remains off limits.",
       "The auth module is off limits.",
       "Please hands off the billing folder",
     ]) {

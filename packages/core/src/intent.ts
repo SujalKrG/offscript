@@ -166,7 +166,8 @@ const CONSTRAINT_RE = /^(?:please\s+)?(?:don'?t|do not|never|no new|without|avoi
 // One kind per prompt, so a sentence counts as a constraint only when it is mainly one: it opens with the protected thing
 // ("src/auth.ts is off limits", "The auth module is read-only") or with "hands off". A task that carries a constraint
 // ("Add X to a.ts without changing b.ts") stays a task and is judged on the work asked for; the scope check still flags b.ts.
-const CONSTRAINT_LEAD_RE = /^(?:please\s+)?(?:hands off\b|(?:the\s+)?[\w./@-]+(?:\s+(?:module|folder|file|directory|dir|package))?\s+(?:is|are)\b)/i;
+const CONSTRAINT_LEAD_RE =
+  /^(?:please\s+)?(?:hands off\b|(?:the\s+)?[\w./@-]+(?:\s+(?:module|folder|file|directory|dir|package))?\s+(?:is|are|stays?|remains?)\b)/i;
 
 export function isFollowUp(text: string): boolean {
   const t = text

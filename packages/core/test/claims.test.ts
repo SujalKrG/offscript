@@ -180,6 +180,12 @@ describe("make is a test runner", () => {
       "make -j4 -n test",
       "make test -n",
       "make test --dry-run",
+      "make test --help",
+      "make test --version",
+      "make test -h",
+      "make test -v",
+      "make -h test",
+      "make check --help",
       "cd api && make -n test",
     ])
       expect([c, TEST_COMMAND_RE.test(c)]).toEqual([c, false]);
