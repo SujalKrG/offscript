@@ -76,6 +76,9 @@ export function isFileConstraint(text: string): boolean {
   return NEGATION_RE.test(text) || /\b(?:do not|don'?t) (?:add|create)\b/i.test(text);
 }
 
+/** A line of pasted terminal or test-runner output (a result glyph, "(pass)", a "[2ms]" timing, a shell prompt): not something the user said to the agent. */
+const PASTED_OUTPUT_LINE = /[✓✔✗✘]|\((?:pass|fail)\)|\[\d+(?:\.\d+)?ms\]|^\s*PS [A-Za-z]:\\/;
+
 /** Agent scratch space: throwaway helper scripts and notes, reported once as a group, not as drift per file. */
 export const SCRATCH_RE = /(^|\/)(\.scratch|scratch|scratchpad|\.tmp|tmp|\.claude-tmp)\//i;
 
@@ -180,7 +183,11 @@ export function classifyScope(input: ScopeInput): Map<string, FileScope> {
   const positive: { prompt: number; words: Set<string> }[] = [];
   const sources = [...input.prompts, ...(input.extraText ?? []).map((t) => ({ index: 0, text: t }))];
   for (const p of sources) {
-    for (const sentence of p.text.split(/(?<=[.!?\n])\s+|\s+(?:but|and|also)\s+(?=(?:don'?t|do not|never|leave|avoid)\b)/i)) {
+    const typed = p.text
+      .split("\n")
+      .filter((l) => !PASTED_OUTPUT_LINE.test(l))
+      .join("\n");
+    for (const sentence of typed.split(/(?<=[.!?\n])\s+|\s+(?:but|and|also)\s+(?=(?:don'?t|do not|never|leave|avoid)\b)/i)) {
       if (NEGATION_RE.test(sentence)) negative.push({ prompt: p.index, text: sentence.trim().slice(0, 120), words: textWords(sentence) });
       else positive.push({ prompt: p.index, words: textWords(sentence) });
     }
