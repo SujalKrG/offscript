@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+#### Release
+- Release workflow (`.github/workflows/release.yml`): a `v*` tag runs the full check, compiles one binary per platform with `bun build --compile` (Linux x64 and arm64, macOS x64 and arm64, Windows x64), smoke tests the Linux binary, writes `SHA256SUMS` and publishes a GitHub release. No npm package and no provenance attestation yet.
+- `offscript hook install` run from a compiled binary writes a hook that runs that binary. Before, it always wrote `bun <path to main.ts>`, which cannot work from a binary because its module path is virtual. Run from source it is unchanged.
+
 #### Benchmark
 - Drift Bench, synthetic set (`packages/bench`, run with `bun run bench [--seeds N] [--mutation id]`; no new dependencies). A seeded generator builds a git repo and a Claude Code style transcript for each case, with one injected behaviour (constraint violation, undisclosed drift, unsupported, stale or contradicted test claim, unsupported merge claim, overstated "everything is done", false "only touched X", silent gap, reply text that must not trigger anything) and a matched clean control. Expected findings come from the generator's own model, never from the checks. Every case runs through the real review pipeline with the offline heuristic ledger and is scored with precision, recall and F1 (Wilson 95% intervals), abstention coverage, the false-assurance rate and trivial baselines (always fine, always flag, reply text only, trust the agent). A failing case prints its seed and operation log; the exit code is 1 unless the mutation is listed in `KNOWN_LIMITS`. Results are written to `bench/results/synthetic-<version>.md` and `.json`.
 - The numbers are synthetic and are not an accuracy claim: synthetic cases are easier than real sessions, and the set does not measure the intent ledger (the heuristic ledger is a fixed baseline and the prompts are written to suit it). The real labelled set is not built yet.

@@ -145,6 +145,33 @@ describe("matcher: runs, not single lines", () => {
     expect(run.credits.get(1)!.model).toBe(OPUS);
   });
 
+  test("a hunk that is exactly one edit's whole content is credited even when every line is short", () => {
+    // a file that holds only "hi", a one-line config change, a lone closing brace the edit wrote on its own
+    for (const content of [["hi"], ["port = 80"], ["}"], ["a", "b"]]) {
+      const idx = index(content);
+      const r = creditFile(
+        idx,
+        ["a.ts"],
+        content.map((t, i) => line(i + 1, t)),
+      );
+      expect([content, [...r.credits.keys()], r.unresolved]).toEqual([content, content.map((_, i) => i + 1), []]);
+    }
+    // blank lines around it do not matter
+    const blanks = creditFile(index(["hi"]), ["a.ts"], [line(1, ""), line(2, "hi")]);
+    expect([...blanks.credits.keys()]).toContain(2);
+  });
+
+  test("short lines are still not credited when the hunk is more than the edit, or only part of it", () => {
+    // the diff has an extra short line the edit never wrote: nothing is proven for the lines of that hunk
+    const extra = creditFile(index(["hi"]), ["a.ts"], [line(1, "hi"), line(2, "yo")]);
+    expect(extra.credits.size).toBe(0);
+    // the edit wrote two lines, the diff shows only one of them: could be any other "}" in the file
+    const part = creditFile(index(["x", "}"]), ["a.ts"], [line(9, "}")]);
+    expect(part.credits.size).toBe(0);
+    // a different short line
+    expect(creditFile(index(["hi"]), ["a.ts"], [line(1, "ho")]).credits.size).toBe(0);
+  });
+
   test("a hunk that only partly matches credits the matching part and reports the rest", () => {
     const idx = index(["const alpha = compute(1);", "const beta = compute(2);"]);
     const r = creditFile(idx, ["a.ts"], [line(4, "const alpha = compute(1);"), line(5, "const beta = compute(2);"), line(6, "const human = typed(3);")]);

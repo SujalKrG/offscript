@@ -221,7 +221,8 @@ export function creditFile(idx: CreditIndex, names: string[], added: DiffHunkLin
       // Longest contiguous match among a set of sources, and which of them reach that length.
       // An edit line explains one diff line only once: positions already credited are skipped.
       const longest = (set: EditSource[]) => {
-        if (budget <= 0 || nextSolid[i] === Number.POSITIVE_INFINITY) return { len: 0, hit: [] as { s: EditSource; start: number }[], ok: false };
+        // i === 0 stays open for an all-trivial hunk: it can still be exactly one edit's whole content (see `whole` below).
+        if (budget <= 0 || (nextSolid[i] === Number.POSITIVE_INFINITY && i !== 0)) return { len: 0, hit: [] as { s: EditSource; start: number }[], ok: false };
         let len = 0;
         let hit: { s: EditSource; start: number }[] = [];
         for (const s of set) {
@@ -246,7 +247,10 @@ export function creditFile(idx: CreditIndex, names: string[], added: DiffHunkLin
             hit = [{ s, start: bestStart }];
           } else if (m === len) hit.push({ s, start: bestStart });
         }
-        return { len, hit, ok: len > 0 && nb.slice(i, i + len).some((x) => !isTrivialLine(x.key)) };
+        if (len > 0 && nb.slice(i, i + len).some((x) => !isTrivialLine(x.key))) return { len, hit, ok: true };
+        // Short lines prove nothing alone, but a hunk that is exactly one edit's whole content ("hi", "port = 80") is that edit's.
+        const whole = i === 0 && len === nb.length ? hit.filter((h) => h.start === 0 && h.s.keys.length === len) : [];
+        return { len, hit: whole.length ? whole : hit, ok: whole.length > 0 };
       };
       // Evidence order: this session's edit-tool calls, then its backup deltas, then another session.
       let picked: { s: EditSource; start: number } | undefined;

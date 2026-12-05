@@ -60,10 +60,18 @@ export const HOOK_STDIN_TIMEOUT_MS = 5_000;
  * The command Claude Code runs. Hooks run through a POSIX shell on Windows (Git Bash), where "C:\\Users\\me" loses
  * its backslashes, so the path is written with forward slashes, which Windows accepts everywhere.
  */
-export function hookCommand(mainPath: string): string {
+export function hookCommand(mainPath: string, execPath: string = process.execPath): string {
   // One pass: backslash becomes slash, and the characters special inside double quotes get a backslash.
-  const p = mainPath.replace(/[\\"$`]/g, (c) => (c === "\\" ? "/" : `\\${c}`));
-  return `bun "${p}" review --hook`;
+  const quote = (v: string) => v.replace(/[\\"$`]/g, (c) => (c === "\\" ? "/" : `\\${c}`));
+  // A compiled binary is its own entry point: its import.meta.url is a virtual path, so run the binary itself.
+  const exe = execPath
+    .replace(/\\/g, "/")
+    .split("/")
+    .pop()
+    ?.toLowerCase()
+    .replace(/\.exe$/, "");
+  if (exe !== "bun") return `"${quote(execPath)}" review --hook`;
+  return `bun "${quote(mainPath)}" review --hook`;
 }
 
 export interface InstallResult {
